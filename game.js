@@ -82,7 +82,8 @@
       baseFall: 0.18,
       barrierInterval: 7.4,
       barrierSpeedScale: 0.78,
-      voltageTrim: 0.0
+      voltageTrim: 0.0,
+      winBarriers: 6
     },
     artisan: {
       label: 'Level 2 · Artisan Loft',
@@ -96,7 +97,8 @@
       baseFall: 0.26,
       barrierInterval: 5.8,
       barrierSpeedScale: 1.15,
-      voltageTrim: 0.15
+      voltageTrim: 0.15,
+      winBarriers: 9
     },
     master: {
       label: 'Level 3 · Master Weaver',
@@ -110,7 +112,8 @@
       baseFall: 0.31,
       barrierInterval: 4.8,
       barrierSpeedScale: 1.32,
-      voltageTrim: 0.22
+      voltageTrim: 0.22,
+      winBarriers: 12
     }
   };
 
@@ -255,6 +258,7 @@
     barriers: [],
     particles: [],
     barrierClock: 2.2,
+    barriersCleared: 0,
     sequenceStep: 0,
     warningTimer: 0,
     warningText: '',
@@ -301,6 +305,7 @@
     state.barriers = [];
     state.particles = [];
     state.barrierClock = 2.2;
+    state.barriersCleared = 0;
     state.sequenceStep = 0;
     state.warningTimer = 0;
     state.warningText = '';
@@ -392,18 +397,37 @@
     });
   }
 
-  function endGame() {
+  function winGame() {
     state.running = false;
-    setStatus('THREAD COMPLETE');
+    setStatus('VICTORY · WEAVING COMPLETE');
+    playTone(523.25, 0.14, 'triangle', 0.09);
+    setTimeout(() => playTone(659.25, 0.14, 'triangle', 0.09), 120);
+    setTimeout(() => playTone(783.99, 0.24, 'triangle', 0.1), 240);
+    if (state.score > state.best) {
+      state.best = state.score;
+      localStorage.setItem('loom-potentiometer-best', String(state.best));
+      bestElement.textContent = formatScore(state.best);
+    }
+    document.getElementById('overlay-symbol').textContent = '★';
+    document.getElementById('overlay-kicker').textContent = 'VICTORY!';
+    document.getElementById('overlay-title').innerHTML = `Masterpiece woven!<br>Score: ${formatScore(state.score)}`;
+    document.getElementById('overlay-copy').innerHTML = `Completed all ${LEVELS[currentLevelKey].winBarriers} barriers with ${formatTime(state.timeLeft)} left.`;
+    playButton.innerHTML = 'Play again <span aria-hidden="true">→</span>';
+    overlay.classList.remove('hidden');
+  }
+
+  function endGame(reason = 'Out of thread lives.') {
+    state.running = false;
+    setStatus('GAME OVER');
     if (state.score > state.best) {
       state.best = state.score;
       localStorage.setItem('loom-potentiometer-best', String(state.best));
       bestElement.textContent = formatScore(state.best);
     }
     document.getElementById('overlay-symbol').textContent = '✳';
-    document.getElementById('overlay-kicker').textContent = 'A LOVELY LITTLE RUN';
-    document.getElementById('overlay-title').innerHTML = `You scored ${formatScore(state.score)}.<br>One more?`;
-    document.getElementById('overlay-copy').innerHTML = 'The loom will be right here<br>when you are ready.';
+    document.getElementById('overlay-kicker').textContent = 'GAME OVER';
+    document.getElementById('overlay-title').innerHTML = `You scored ${formatScore(state.score)}.<br>Try again?`;
+    document.getElementById('overlay-copy').innerHTML = `${reason}<br>Cleared ${state.barriersCleared} / ${LEVELS[currentLevelKey].winBarriers} barriers.`;
     playButton.innerHTML = 'Weave again <span aria-hidden="true">→</span>';
     overlay.classList.remove('hidden');
   }
@@ -471,7 +495,7 @@
     state.timeLeft = Math.max(0, state.timeLeft - delta);
     if (hudTimer) hudTimer.textContent = formatTime(state.timeLeft);
     if (state.timeLeft <= 0) {
-      endGame();
+      endGame('Time expired!');
       return;
     }
     const p = state.player;
@@ -631,13 +655,18 @@
       if (hitY && !b.triggered) {
         b.triggered = true;
         if (safe) {
-          state.sequenceStep = (state.sequenceStep + 1) % BARRIER_SEQUENCE.length;
-          const next = BARRIER_SEQUENCE[state.sequenceStep];
-          setStatus(`✓ PASSED! NEXT: ${next.label} (${next.minV.toFixed(2)}–${next.maxV.toFixed(2)} V)`);
+          state.barriersCleared += 1;
           state.score += b.type === 'cyan' ? 200 : (b.type === 'amber' ? 150 : 100);
           scoreElement.textContent = formatScore(state.score);
           playTone(b.type === 'cyan' ? 880 : (b.type === 'amber' ? 783.99 : 698.46), 0.12, 'triangle', 0.07);
           addBurst(playerX, by, b.type === 'cyan' ? '#4de1ff' : colors.lime);
+          if (state.barriersCleared >= level.winBarriers) {
+            winGame();
+            return;
+          }
+          state.sequenceStep = (state.sequenceStep + 1) % BARRIER_SEQUENCE.length;
+          const next = BARRIER_SEQUENCE[state.sequenceStep];
+          setStatus(`✓ ${state.barriersCleared}/${level.winBarriers} · NEXT: ${next.label} (${next.minV.toFixed(2)}–${next.maxV.toFixed(2)} V)`);
         } else {
           state.warningTimer = 1.25;
           state.warningText = `⚠ WRONG VOLTAGE! TUNE TO ${b.minV.toFixed(2)}–${b.maxV.toFixed(2)} V`;
