@@ -69,9 +69,9 @@
   const homeLink = document.getElementById('home-link');
 
   const LEVELS = {
-    apprentice: { label: 'Apprentice', snagChance: 0.28, baseInterval: 1.32, minInterval: 0.72, baseFall: 0.21 },
-    artisan: { label: 'Artisan', snagChance: 0.37, baseInterval: 1.18, minInterval: 0.56, baseFall: 0.25 },
-    master: { label: 'Master Weaver', snagChance: 0.46, baseInterval: 0.96, minInterval: 0.42, baseFall: 0.31 }
+    apprentice: { label: 'Level 1 · Beginner Loft', snagChance: 0.22, baseInterval: 1.55, minInterval: 0.88, baseFall: 0.18, barrierInterval: 7.4, barrierSpeedScale: 0.78 },
+    artisan: { label: 'Level 2 · Artisan Loft', snagChance: 0.35, baseInterval: 1.18, minInterval: 0.56, baseFall: 0.25, barrierInterval: 6.2, barrierSpeedScale: 1.0 },
+    master: { label: 'Level 3 · Master Weaver', snagChance: 0.45, baseInterval: 0.96, minInterval: 0.42, baseFall: 0.31, barrierInterval: 5.0, barrierSpeedScale: 1.22 }
   };
 
   let soundEnabled = localStorage.getItem('loom-potentiometer-sound') !== 'off';
@@ -513,7 +513,7 @@
 
     state.barrierClock -= delta;
     if (state.barrierClock <= 0) {
-      state.barrierClock = Math.max(4.6, 6.8 - state.elapsed * 0.03);
+      state.barrierClock = Math.max(4.4, level.barrierInterval - state.elapsed * 0.025);
       const config = BARRIER_SEQUENCE[state.sequenceStep % BARRIER_SEQUENCE.length];
       setStatus(`NEXT: ${config.label} (${config.minV.toFixed(2)}–${config.maxV.toFixed(2)} V)`);
       state.barriers.push({
@@ -523,7 +523,7 @@
         maxV: config.maxV,
         y: -0.06,
         height: 18,
-        speed: config.speed + Math.min(state.elapsed * 0.001, 0.05),
+        speed: (config.speed + Math.min(state.elapsed * 0.001, 0.05)) * level.barrierSpeedScale,
         openProgress: 0,
         triggered: false
       });
