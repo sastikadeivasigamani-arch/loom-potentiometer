@@ -357,12 +357,15 @@
 
   function spawnObject() {
     const level = LEVELS[currentLevelKey];
-    const snag = Math.random() < level.snagChance;
+    const roll = Math.random();
+    let type = 'bobbin';
+    if (roll < level.snagChance * 0.65) type = 'snag';
+    else if (roll < level.snagChance) type = 'tangle';
     state.objects.push({
       x: 0.08 + Math.random() * 0.84,
       y: -0.05,
-      radius: snag ? 11 : 9,
-      type: snag ? 'snag' : 'bobbin',
+      radius: type === 'tangle' ? 15 : (type === 'snag' ? 11 : 9),
+      type,
       phase: Math.random() * Math.PI * 2
     });
   }
@@ -461,6 +464,17 @@
 
       if (hit) {
         if (object.type === 'snag') {
+          loseLife();
+        } else if (object.type === 'tangle') {
+          state.score = Math.max(0, state.score - 50);
+          scoreElement.textContent = formatScore(state.score);
+          state.warningTimer = 1.0;
+          state.warningText = '⚠ TANGLED WARP THREAD! −50 PTS';
+          if (canvasWrap) {
+            canvasWrap.classList.remove('warning');
+            void canvasWrap.offsetWidth;
+            canvasWrap.classList.add('warning');
+          }
           loseLife();
         } else {
           const inSweetSpot = state.tension >= 40 && state.tension <= 65;
@@ -713,6 +727,32 @@
       ctx.lineTo(4, 4);
       ctx.moveTo(4, -4);
       ctx.lineTo(-4, 4);
+      ctx.stroke();
+    } else if (object.type === 'tangle') {
+      // Dangerous tangled warp thread knot
+      ctx.rotate(Math.sin(object.phase * 0.8) * 0.2);
+      ctx.strokeStyle = '#ff4d6d';
+      ctx.lineWidth = 2.2;
+      ctx.shadowColor = '#ff4d6d';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + object.phase * 0.25;
+        const r = i % 2 === 0 ? 15 : 8;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.strokeStyle = '#c850ff';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-12, -5);
+      ctx.bezierCurveTo(-4, 14, 6, -14, 13, 6);
+      ctx.moveTo(-8, 10);
+      ctx.bezierCurveTo(6, 4, -6, -8, 10, -9);
       ctx.stroke();
     } else {
       ctx.rotate(object.phase * 0.35);
