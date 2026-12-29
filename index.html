@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10151c">
+    <meta name="description" content="Tune the tension, weave through the loom, and collect bright bobbins in this little canvas arcade game.">
+    <title>Loom Potentiometer</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <a class="wordmark" href="#" aria-label="Loom Potentiometer home">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>LOOM<span class="wordmark-light"> / POTENTIOMETER</span></span>
+        </a>
+        <div class="top-note"><span class="status-dot"></span> A LITTLE ARCADE EXPERIMENT</div>
+      </header>
+
+      <section class="game-layout" aria-label="Loom Potentiometer game">
+        <aside class="intro-panel">
+          <p class="eyebrow">THREAD THE NEEDLE</p>
+          <h1>Find your<br><span>flow state.</span></h1>
+          <p class="intro-copy">Guide your shuttle through the loom. Catch the golden bobbins, dodge the snags, and keep your tension in the sweet spot.</p>
+
+          <div class="score-card">
+            <div class="score-heading"><span>YOUR RUN</span><span class="score-icon">✳</span></div>
+            <div class="score-value" id="score">0000</div>
+            <div class="score-caption">BEST <span id="best-score">0000</span></div>
+          </div>
+
+          <div class="controls">
+            <p class="eyebrow">CONTROLS</p>
+            <div class="control-row"><span class="key-group"><kbd>←</kbd><kbd>→</kbd></span><span>Steer the shuttle</span></div>
+            <div class="control-row"><span class="key-group"><kbd>↑</kbd><kbd>↓</kbd></span><span>Adjust tension</span></div>
+            <div class="control-row"><span class="key-single">SPACE</span><span>Pause / resume</span></div>
+          </div>
+        </aside>
+
+        <section class="play-panel" aria-label="Game screen and controls">
+          <div class="game-topline">
+            <div class="level-label"><span class="level-dot"></span><span id="game-status">LOOM IS READY</span></div>
+            <div class="lives" aria-label="Three lives"><span class="life">♥</span><span class="life">♥</span><span class="life">♥</span></div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="game" aria-label="Loom game. Use arrow keys to steer and adjust tension.">Your browser does not support canvas.</canvas>
+            <div class="game-overlay" id="overlay">
+              <div class="overlay-content">
+                <div class="overlay-symbol" id="overlay-symbol">✳</div>
+                <p class="eyebrow" id="overlay-kicker">READY WHEN YOU ARE</p>
+                <h2 id="overlay-title">Make something<br>beautiful.</h2>
+                <p id="overlay-copy">Collect bobbins. Avoid the snags.<br>Keep the thread humming.</p>
+                <button class="play-button" id="play-button" type="button">Start weaving <span aria-hidden="true">→</span></button>
+              </div>
+            </div>
+            <div class="canvas-hint" aria-hidden="true">← → MOVE <span>·</span> ↑ ↓ TENSION</div>
+          </div>
+          <div class="game-bottomline">
+            <div class="tension-readout"><span class="dial-icon">◉</span><span>TENSION</span><strong id="tension-value">50%</strong></div>
+            <div class="tension-track" aria-hidden="true"><span id="tension-fill"></span><i class="sweet-spot"></i></div>
+            <div class="sweet-label">SWEET SPOT <span>40—65%</span></div>
+          </div>
+          <div class="touch-controls" aria-label="Touch controls">
+            <div class="touch-move">
+              <button type="button" class="touch-button" data-key="ArrowLeft" aria-label="Move left">←</button>
+              <button type="button" class="touch-button" data-key="ArrowRight" aria-label="Move right">→</button>
+            </div>
+            <div class="touch-tension">
+              <button type="button" class="touch-button" data-key="ArrowDown" aria-label="Lower tension">−</button>
+              <span>TENSION</span>
+              <button type="button" class="touch-button" data-key="ArrowUp" aria-label="Raise tension">+</button>
+            </div>
+          </div>
+        </section>
+      </section>
+      <footer class="footer"><span>TAKE YOUR TIME. FIND YOUR RHYTHM.</span><span>BUILT ON THREAD &amp; PIXELS <b>✳</b></span></footer>
+    </main>
+    <script src="game.js"></script>
+  </body>
+</html>
