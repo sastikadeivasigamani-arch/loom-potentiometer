@@ -67,6 +67,7 @@
   const levelsModal = document.getElementById('levels-modal');
   const confirmLevelBtn = document.getElementById('confirm-level-btn');
   const openMenuBtn = document.getElementById('open-menu-btn');
+  const restartBtn = document.getElementById('restart-btn');
   const homeLink = document.getElementById('home-link');
 
   const LEVELS = {
@@ -233,6 +234,16 @@
 
   confirmLevelBtn.addEventListener('click', closeMenuAndPlay);
   openMenuBtn.addEventListener('click', openMenu);
+  if (restartBtn) {
+    restartBtn.addEventListener('click', () => {
+      keys.clear();
+      playTone(493.88, 0.1, 'triangle', 0.08);
+      startMenu.classList.add('hidden');
+      instructionsModal.classList.add('hidden');
+      levelsModal.classList.add('hidden');
+      startGame();
+    });
+  }
   homeLink.addEventListener('click', (event) => {
     event.preventDefault();
     openMenu();
@@ -1020,6 +1031,11 @@
       else togglePause();
       return;
     }
+    if (key === 'r' && !event.repeat && startMenu.classList.contains('hidden')) {
+      keys.clear();
+      startGame();
+      return;
+    }
     keys.add(key);
   });
   window.addEventListener('keyup', (event) => {
@@ -1032,7 +1048,12 @@
     const release = () => keys.delete(key);
     button.addEventListener('pointerdown', (event) => {
       event.preventDefault();
-      keys.add(key);
+      if (key === 'r' && !event.repeat && startMenu.classList.contains('hidden')) {
+      keys.clear();
+      startGame();
+      return;
+    }
+    keys.add(key);
       button.setPointerCapture(event.pointerId);
     });
     button.addEventListener('pointerup', release);
