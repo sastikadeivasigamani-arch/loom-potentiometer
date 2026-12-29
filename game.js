@@ -492,15 +492,20 @@
     state.barrierClock -= delta;
     if (state.barrierClock <= 0) {
       state.barrierClock = Math.max(4.6, 6.8 - state.elapsed * 0.03);
+      const isAmber = Math.random() < 0.48;
       state.barriers.push({
+        type: isAmber ? 'amber' : 'red',
+        label: isAmber ? 'PHASE 2 · AMBER BARRIER' : 'PHASE 1 · RED BARRIER',
+        minV: isAmber ? 3.5 : 2.0,
+        maxV: isAmber ? 4.5 : 3.25,
         y: -0.06,
         height: 18,
-        speed: 0.14 + Math.min(state.elapsed * 0.001, 0.05),
+        speed: isAmber ? (0.16 + Math.min(state.elapsed * 0.001, 0.05)) : (0.14 + Math.min(state.elapsed * 0.001, 0.05)),
         triggered: false
       });
     }
 
-    const voltageInSweetSpot = state.tension >= 40 && state.tension <= 65;
+    const currentVoltage = (state.tension / 100) * 5.0;
     for (let i = state.barriers.length - 1; i >= 0; i--) {
       const b = state.barriers[i];
       b.y += b.speed * delta;
@@ -508,14 +513,15 @@
       const hitY = Math.abs(playerY - by) < (p.radius + b.height * 0.5);
       if (hitY && !b.triggered) {
         b.triggered = true;
-        if (voltageInSweetSpot) {
-          state.score += 100;
+        const safe = currentVoltage >= b.minV && currentVoltage <= b.maxV;
+        if (safe) {
+          state.score += b.type === 'amber' ? 150 : 100;
           scoreElement.textContent = formatScore(state.score);
-          playTone(698.46, 0.12, 'triangle', 0.07);
+          playTone(b.type === 'amber' ? 783.99 : 698.46, 0.12, 'triangle', 0.07);
           addBurst(playerX, by, colors.lime);
         } else {
           state.warningTimer = 1.25;
-          state.warningText = '⚠ WRONG VOLTAGE! TUNE TO 2.00–3.25 V';
+          state.warningText = `⚠ WRONG VOLTAGE! TUNE TO ${b.minV.toFixed(2)}–${b.maxV.toFixed(2)} V`;
           if (canvasWrap) {
             canvasWrap.classList.remove('warning');
             void canvasWrap.offsetWidth;
@@ -717,14 +723,21 @@
   }
 
   function drawBarriers() {
-    const safe = state.tension >= 40 && state.tension <= 65;
+    const currentVoltage = (state.tension / 100) * 5.0;
     state.barriers.forEach((b) => {
       const y = b.y * state.height;
+      const safe = currentVoltage >= b.minV && currentVoltage <= b.maxV;
+      const isAmber = b.type === 'amber';
       ctx.save();
       if (safe) {
-        ctx.fillStyle = 'rgba(211, 239, 117, 0.16)';
-        ctx.strokeStyle = 'rgba(211, 239, 117, 0.85)';
+        ctx.fillStyle = 'rgba(211, 239, 117, 0.18)';
+        ctx.strokeStyle = 'rgba(211, 239, 117, 0.9)';
         ctx.setLineDash([8, 6]);
+      } else if (isAmber) {
+        ctx.fillStyle = 'rgba(245, 166, 35, 0.30)';
+        ctx.strokeStyle = '#f5a623';
+        ctx.shadowColor = '#f5a623';
+        ctx.shadowBlur = 14;
       } else {
         ctx.fillStyle = 'rgba(255, 59, 71, 0.30)';
         ctx.strokeStyle = '#ff3b47';
@@ -740,9 +753,11 @@
       ctx.font = '600 10px "DM Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = safe ? '#e6f7a8' : '#ffd5d8';
+      ctx.fillStyle = safe ? '#e6f7a8' : (isAmber ? '#ffe8b8' : '#ffd5d8');
       ctx.fillText(
-        safe ? 'PHASE 1 · VOLTAGE SAFE — PASS THROUGH' : 'PHASE 1 · RED BARRIER — TUNE TO 2.00–3.25 V',
+        safe
+          ? `${b.label} · VOLTAGE MATCHED — PASS!`
+          : `${b.label} — TUNE TO ${b.minV.toFixed(2)}–${b.maxV.toFixed(2)} V`,
         state.width * 0.5,
         y
       );
