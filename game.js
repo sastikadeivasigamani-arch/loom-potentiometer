@@ -142,7 +142,7 @@
     best: Number(localStorage.getItem('loom-potentiometer-best') || 0),
     lives: 3,
     tension: 50,
-    player: { x: 0.5, y: 0.79, radius: 11 },
+    player: { x: 0.5, y: 0.78, vx: 0, vy: 0, radius: 18, facing: 1, walkPhase: 0, hurtTimer: 0 },
     objects: [],
     particles: [],
     spawnClock: 0,
@@ -176,6 +176,12 @@
     state.lives = 3;
     state.tension = 50;
     state.player.x = 0.5;
+    state.player.y = 0.78;
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.player.facing = 1;
+    state.player.walkPhase = 0;
+    state.player.hurtTimer = 0;
     state.objects = [];
     state.particles = [];
     state.elapsed = 0;
@@ -254,7 +260,9 @@
   }
 
   function loseLife() {
+    if (state.player.hurtTimer > 0) return;
     state.lives -= 1;
+    state.player.hurtTimer = 1.0;
     playTone(170, 0.16, 'sawtooth', 0.08);
     addBurst(state.player.x * state.width, state.player.y * state.height, colors.coral);
     updateHud();
@@ -263,12 +271,58 @@
 
   function update(delta) {
     state.elapsed += delta;
-    const speed = state.width * 0.62 * delta;
-    if (keys.has('ArrowLeft') || keys.has('a')) state.player.x -= speed / state.width;
-    if (keys.has('ArrowRight') || keys.has('d')) state.player.x += speed / state.width;
-    if (keys.has('ArrowUp') || keys.has('w')) state.tension += 48 * delta;
-    if (keys.has('ArrowDown') || keys.has('s')) state.tension -= 48 * delta;
-    state.player.x = Math.max(0.055, Math.min(0.945, state.player.x));
+    const p = state.player;
+    if (p.hurtTimer > 0) p.hurtTimer = Math.max(0, p.hurtTimer - delta);
+
+    // Smooth 2D movement with Arrow keys or WASD
+    let inputX = 0;
+    let inputY = 0;
+    if (keys.has('ArrowLeft') || keys.has('a')) inputX -= 1;
+    if (keys.has('ArrowRight') || keys.has('d')) inputX += 1;
+    if (keys.has('ArrowUp') || keys.has('w')) inputY -= 1;
+    if (keys.has('ArrowDown') || keys.has('s')) inputY += 1;
+
+    if (inputX !== 0 && inputY !== 0) {
+      const inv = 1 / Math.SQRT2;
+      inputX *= inv;
+      inputY *= inv;
+    }
+
+    const accel = 4.2;
+    const friction = 9.5;
+    const maxSpeed = 0.62;
+    if (inputX !== 0 || inputY !== 0) {
+      p.vx += inputX * accel * delta;
+      p.vy += inputY * accel * delta;
+      const mag = Math.hypot(p.vx, p.vy);
+      if (mag > maxSpeed) {
+        p.vx = (p.vx / mag) * maxSpeed;
+        p.vy = (p.vy / mag) * maxSpeed;
+      }
+      if (inputX !== 0) p.facing = inputX > 0 ? 1 : -1;
+      p.walkPhase += delta * 12;
+    } else {
+      const damp = Math.exp(-friction * delta);
+      p.vx *= damp;
+      p.vy *= damp;
+      if (Math.hypot(p.vx, p.vy) < 0.005) { p.vx = 0; p.vy = 0; }
+    }
+
+    p.x += p.vx * delta;
+    p.y += p.vy * delta;
+
+    // Proper screen boundaries accounting for character size
+    const padX = state.width ? Math.min(0.12, (p.radius + 8) / state.width) : 0.06;
+    const padYTop = state.height ? Math.min(0.18, (p.radius + 18) / state.height) : 0.12;
+    const padYBot = state.height ? Math.min(0.15, (p.radius + 10) / state.height) : 0.09;
+    if (p.x < padX) { p.x = padX; p.vx = 0; }
+    if (p.x > 1 - padX) { p.x = 1 - padX; p.vx = 0; }
+    if (p.y < padYTop) { p.y = padYTop; p.vy = 0; }
+    if (p.y > 1 - padYBot) { p.y = 1 - padYBot; p.vy = 0; }
+
+    // Tension gently drifts based on vertical position (sweet spot near middle) or Q/E
+    if (keys.has('e')) state.tension += 48 * delta;
+    if (keys.has('q')) state.tension -= 48 * delta;
     state.tension = Math.max(0, Math.min(100, state.tension));
 
     state.spawnClock += delta;
@@ -372,34 +426,91 @@
   }
 
   function drawPlayer() {
-    const x = state.player.x * state.width;
-    const y = state.player.y * state.height;
+    const p = state.player;
+    const x = p.x * state.width;
+    const y = p.y * state.height;
     const unstable = state.tension < 40 || state.tension > 65;
+    const isMoving = Math.hypot(p.vx, p.vy) > 0.02;
+    const bob = isMoving ? Math.sin(p.walkPhase) * 2.5 : Math.sin(state.elapsed * 2.5) * 1;
+    const step = isMoving ? Math.sin(p.walkPhase) * 4 : 0;
+
+    if (p.hurtTimer > 0 && Math.floor(p.hurtTimer * 16) % 2 === 0) return;
+
     ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(Math.sin(state.elapsed * 3) * 0.08);
-    ctx.shadowColor = unstable ? colors.coral : colors.lime;
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = '#1c2829';
-    ctx.strokeStyle = unstable ? colors.coral : colors.lime;
-    ctx.lineWidth = 2;
+    ctx.translate(x, y + bob);
+
+    // Soft ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
     ctx.beginPath();
-    ctx.moveTo(-14, -8);
-    ctx.lineTo(14, -8);
-    ctx.lineTo(10, 8);
-    ctx.lineTo(-10, 8);
-    ctx.closePath();
+    ctx.ellipse(0, 17 - bob, 14, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Flip horizontally based on facing direction
+    ctx.scale(p.facing, 1);
+
+    // Boots / feet
+    ctx.fillStyle = '#5a3a22';
+    ctx.beginPath();
+    ctx.ellipse(-5 + step, 14, 4, 2.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(5 - step, 14, 4, 2.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cozy tunic body
+    ctx.fillStyle = '#3b6b6c';
+    ctx.strokeStyle = unstable ? colors.coral : '#f4d89b';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(-10, -4, 20, 17, 6);
     ctx.fill();
     ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = '#f1f0dc';
+
+    // Cream woven apron
+    ctx.fillStyle = '#f4ead6';
+    ctx.fillRect(-5, -1, 10, 13);
+
+    // Scarf
+    ctx.fillStyle = '#d96b4e';
+    ctx.beginPath();
+    ctx.roundRect(-9, -6, 18, 5, 2.5);
+    ctx.fill();
+    ctx.fillRect(-8, -3, 4, 7);
+
+    // Head
+    ctx.fillStyle = '#f0c7a0';
+    ctx.beginPath();
+    ctx.arc(0, -13, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hair & cozy bun
+    ctx.fillStyle = '#523421';
+    ctx.beginPath();
+    ctx.arc(0, -15, 9.2, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(-8, -19, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Friendly eye
+    ctx.fillStyle = '#241811';
+    ctx.beginPath();
+    ctx.arc(3.5, -12.5, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wooden weaving shuttle held in front hand
+    ctx.save();
+    ctx.translate(12, 3);
+    ctx.rotate(-0.25 + (isMoving ? Math.sin(p.walkPhase) * 0.12 : 0));
+    ctx.shadowColor = unstable ? colors.coral : colors.lime;
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#c88d4b';
+    ctx.strokeStyle = unstable ? colors.coral : colors.lime;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(-8, -3);
-    ctx.lineTo(8, 3);
-    ctx.moveTo(-8, 3);
-    ctx.lineTo(8, -3);
+    ctx.ellipse(0, 0, 8, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
+    ctx.restore();
+
     ctx.restore();
   }
 
