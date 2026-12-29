@@ -12,6 +12,121 @@
   const statusElement = document.getElementById('game-status');
   const livesElements = Array.from(document.querySelectorAll('.life'));
 
+  // Start menu & modal elements
+  const startMenu = document.getElementById('start-menu');
+  const menuPlayBtn = document.getElementById('menu-play-btn');
+  const menuInstructionsBtn = document.getElementById('menu-instructions-btn');
+  const menuLevelsBtn = document.getElementById('menu-levels-btn');
+  const menuSoundBtn = document.getElementById('menu-sound-btn');
+  const soundIcon = document.getElementById('sound-icon');
+  const soundLabel = document.getElementById('sound-label');
+  const selectedLevelName = document.getElementById('selected-level-name');
+  const instructionsModal = document.getElementById('instructions-modal');
+  const levelsModal = document.getElementById('levels-modal');
+  const confirmLevelBtn = document.getElementById('confirm-level-btn');
+  const openMenuBtn = document.getElementById('open-menu-btn');
+  const homeLink = document.getElementById('home-link');
+
+  const LEVELS = {
+    apprentice: { label: 'Apprentice', snagChance: 0.28, baseInterval: 1.32, minInterval: 0.72, baseFall: 0.21 },
+    artisan: { label: 'Artisan', snagChance: 0.37, baseInterval: 1.18, minInterval: 0.56, baseFall: 0.25 },
+    master: { label: 'Master Weaver', snagChance: 0.46, baseInterval: 0.96, minInterval: 0.42, baseFall: 0.31 }
+  };
+
+  let soundEnabled = localStorage.getItem('loom-potentiometer-sound') !== 'off';
+  let currentLevelKey = localStorage.getItem('loom-potentiometer-level') || 'apprentice';
+  if (!LEVELS[currentLevelKey]) currentLevelKey = 'apprentice';
+
+  let audioCtx = null;
+  function playTone(freq, duration = 0.09, type = 'sine', volume = 0.08) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (_) {}
+  }
+
+  function updateSoundUI() {
+    menuSoundBtn.setAttribute('aria-pressed', String(soundEnabled));
+    soundIcon.textContent = soundEnabled ? '♪' : '🔇';
+    soundLabel.textContent = soundEnabled ? 'Sound: On' : 'Sound: Off';
+  }
+
+  function updateLevelUI() {
+    selectedLevelName.textContent = LEVELS[currentLevelKey].label;
+    document.querySelectorAll('.level-card').forEach((card) => {
+      card.classList.toggle('active', card.dataset.level === currentLevelKey);
+    });
+  }
+
+  function openMenu() {
+    state.running = false;
+    state.paused = false;
+    startMenu.classList.remove('hidden');
+    playTone(392, 0.08, 'triangle', 0.06);
+  }
+
+  function closeMenuAndPlay() {
+    playTone(523.25, 0.14, 'triangle', 0.09);
+    startMenu.classList.add('hidden');
+    instructionsModal.classList.add('hidden');
+    levelsModal.classList.add('hidden');
+    resizeCanvas();
+    startGame();
+  }
+
+  updateSoundUI();
+  updateLevelUI();
+
+  menuPlayBtn.addEventListener('click', closeMenuAndPlay);
+  menuInstructionsBtn.addEventListener('click', () => {
+    playTone(440, 0.07, 'sine', 0.06);
+    instructionsModal.classList.remove('hidden');
+  });
+  menuLevelsBtn.addEventListener('click', () => {
+    playTone(440, 0.07, 'sine', 0.06);
+    levelsModal.classList.remove('hidden');
+  });
+  menuSoundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    localStorage.setItem('loom-potentiometer-sound', soundEnabled ? 'on' : 'off');
+    updateSoundUI();
+    if (soundEnabled) playTone(587.33, 0.09, 'triangle', 0.08);
+  });
+
+  document.querySelectorAll('[data-close]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playTone(330, 0.06, 'sine', 0.05);
+      document.getElementById(btn.dataset.close).classList.add('hidden');
+    });
+  });
+
+  document.querySelectorAll('.level-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      currentLevelKey = card.dataset.level;
+      localStorage.setItem('loom-potentiometer-level', currentLevelKey);
+      updateLevelUI();
+      playTone(493.88, 0.07, 'triangle', 0.07);
+    });
+  });
+
+  confirmLevelBtn.addEventListener('click', closeMenuAndPlay);
+  openMenuBtn.addEventListener('click', openMenu);
+  homeLink.addEventListener('click', (event) => {
+    event.preventDefault();
+    openMenu();
+  });
+
   const keys = new Set();
   const colors = {
     background: '#131b21',
@@ -120,7 +235,8 @@
   }
 
   function spawnObject() {
-    const snag = Math.random() < 0.37;
+    const level = LEVELS[currentLevelKey];
+    const snag = Math.random() < level.snagChance;
     state.objects.push({
       x: 0.08 + Math.random() * 0.84,
       y: -0.05,
@@ -139,6 +255,7 @@
 
   function loseLife() {
     state.lives -= 1;
+    playTone(170, 0.16, 'sawtooth', 0.08);
     addBurst(state.player.x * state.width, state.player.y * state.height, colors.coral);
     updateHud();
     if (state.lives <= 0) endGame();
@@ -155,13 +272,14 @@
     state.tension = Math.max(0, Math.min(100, state.tension));
 
     state.spawnClock += delta;
-    const interval = Math.max(0.56, 1.18 - state.elapsed * 0.009);
+    const level = LEVELS[currentLevelKey];
+    const interval = Math.max(level.minInterval, level.baseInterval - state.elapsed * 0.009);
     if (state.spawnClock >= interval) {
       state.spawnClock = 0;
       spawnObject();
     }
 
-    const fallSpeed = state.height * (0.25 + Math.min(state.elapsed * 0.002, 0.14));
+    const fallSpeed = state.height * (level.baseFall + Math.min(state.elapsed * 0.002, 0.14));
     const playerX = state.player.x * state.width;
     const playerY = state.player.y * state.height;
     for (let index = state.objects.length - 1; index >= 0; index--) {
@@ -178,6 +296,7 @@
         } else {
           const inSweetSpot = state.tension >= 40 && state.tension <= 65;
           state.score += inSweetSpot ? 150 : 75;
+          playTone(inSweetSpot ? 659.25 : 523.25, 0.1, 'triangle', 0.07);
           addBurst(object.x * state.width, object.y * state.height, colors.yarn);
           scoreElement.textContent = formatScore(state.score);
         }

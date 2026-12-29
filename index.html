@@ -9,13 +9,108 @@
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
+    <section class="start-menu" id="start-menu" aria-label="Loom Potentiometer Start Menu">
+      <div class="start-menu-bg" aria-hidden="true"></div>
+      <div class="start-menu-scrim" aria-hidden="true"></div>
+
+      <div class="start-menu-content">
+        <div class="menu-badge"><span class="badge-dot"></span> TAPESTRY WEAVING LOFT</div>
+        <h1 class="menu-title">Loom<br><span>Potentiometer</span></h1>
+        <p class="menu-subtitle">Tune the tension. Catch the golden bobbins. Weave your masterpiece.</p>
+
+        <div class="menu-level-pill" id="selected-level-pill">
+          Selected Level: <strong id="selected-level-name">Apprentice</strong>
+        </div>
+
+        <nav class="menu-actions" aria-label="Main menu">
+          <button type="button" class="menu-btn menu-btn-primary" id="menu-play-btn">
+            <span class="btn-icon" aria-hidden="true">▶</span>
+            <span>Play</span>
+          </button>
+          <button type="button" class="menu-btn" id="menu-instructions-btn">
+            <span class="btn-icon" aria-hidden="true">?</span>
+            <span>Instructions</span>
+          </button>
+          <button type="button" class="menu-btn" id="menu-levels-btn">
+            <span class="btn-icon" aria-hidden="true">◈</span>
+            <span>Level Selection</span>
+          </button>
+          <button type="button" class="menu-btn" id="menu-sound-btn" aria-pressed="true">
+            <span class="btn-icon" id="sound-icon" aria-hidden="true">♪</span>
+            <span id="sound-label">Sound: On</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Instructions Modal -->
+      <div class="menu-modal hidden" id="instructions-modal" role="dialog" aria-modal="true" aria-labelledby="instructions-title">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2 id="instructions-title">How to Weave</h2>
+            <button type="button" class="modal-close" data-close="instructions-modal" aria-label="Close instructions">✕</button>
+          </div>
+          <div class="modal-body">
+            <ul class="instruction-list">
+              <li><span class="inst-key">← →</span><span>Steer your wooden shuttle across the loom. (Or drag on touch screens.)</span></li>
+              <li><span class="inst-key">↑ ↓</span><span>Adjust the thread tension. Keep it in the <strong>40%–65%</strong> sweet spot for double points!</span></li>
+              <li><span class="inst-key">●</span><span>Catch glowing <strong>golden bobbins</strong> to score (+150 in sweet spot, +75 outside).</span></li>
+              <li><span class="inst-key">✕</span><span>Dodge coral <strong>snags</strong> or you lose one of your three thread lives.</span></li>
+              <li><span class="inst-key">SPACE</span><span>Pause or resume weaving at any time.</span></li>
+            </ul>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="menu-btn menu-btn-primary modal-ok" data-close="instructions-modal">Got it</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Selection Modal -->
+      <div class="menu-modal hidden" id="levels-modal" role="dialog" aria-modal="true" aria-labelledby="levels-title">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2 id="levels-title">Level Selection</h2>
+            <button type="button" class="modal-close" data-close="levels-modal" aria-label="Close level selection">✕</button>
+          </div>
+          <div class="modal-body level-grid">
+            <button type="button" class="level-card active" data-level="apprentice">
+              <div class="level-card-top">
+                <span class="level-name">Apprentice</span>
+                <span class="level-stars">★☆☆</span>
+              </div>
+              <p>Relaxed loom pace, fewer snags. Great for finding your rhythm.</p>
+            </button>
+            <button type="button" class="level-card" data-level="artisan">
+              <div class="level-card-top">
+                <span class="level-name">Artisan</span>
+                <span class="level-stars">★★☆</span>
+              </div>
+              <p>Steady tempo and balanced snags. Classic weaving challenge.</p>
+            </button>
+            <button type="button" class="level-card" data-level="master">
+              <div class="level-card-top">
+                <span class="level-name">Master Weaver</span>
+                <span class="level-stars">★★★</span>
+              </div>
+              <p>Fast bobbins, dense snags, and crisp tension demands.</p>
+            </button>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="menu-btn menu-btn-primary modal-ok" id="confirm-level-btn">Play Selected</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <main class="game-shell">
       <header class="topbar">
-        <a class="wordmark" href="#" aria-label="Loom Potentiometer home">
+        <a class="wordmark" href="#" id="home-link" aria-label="Loom Potentiometer home">
           <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
           <span>LOOM<span class="wordmark-light"> / POTENTIOMETER</span></span>
         </a>
-        <div class="top-note"><span class="status-dot"></span> A LITTLE ARCADE EXPERIMENT</div>
+        <div class="topbar-actions">
+          <button type="button" class="top-action-btn" id="open-menu-btn">Menu</button>
+          <div class="top-note"><span class="status-dot"></span> A LITTLE ARCADE EXPERIMENT</div>
+        </div>
       </header>
 
       <section class="game-layout" aria-label="Loom Potentiometer game">
