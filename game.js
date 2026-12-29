@@ -501,7 +501,9 @@
       object.phase += delta * 3;
       const dx = playerX - object.x * state.width;
       const dy = playerY - object.y * state.height;
-      const hit = Math.hypot(dx, dy) < state.player.radius + object.radius;
+      // Slightly forgiving hitbox for hazards so collisions feel fair and smooth
+      const hitboxScale = object.type === 'bobbin' ? 1.15 : 0.85;
+      const hit = Math.hypot(dx, dy) < (state.player.radius * hitboxScale + object.radius);
 
       if (hit) {
         if (object.type === 'snag') {
