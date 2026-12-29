@@ -185,13 +185,18 @@
     tension: 50,
     player: { x: 0.5, y: 0.78, vx: 0, vy: 0, radius: 18, facing: 1, walkPhase: 0, hurtTimer: 0 },
     objects: [],
+    barriers: [],
     particles: [],
+    barrierClock: 2.2,
+    warningTimer: 0,
+    warningText: '',
     spawnClock: 0,
     elapsed: 0,
     lastFrame: 0,
     width: 0,
     height: 0
   };
+  const canvasWrap = canvas.closest('.canvas-wrap');
 
   bestElement.textContent = formatScore(state.best);
 
@@ -224,7 +229,12 @@
     state.player.walkPhase = 0;
     state.player.hurtTimer = 0;
     state.objects = [];
+    state.barriers = [];
     state.particles = [];
+    state.barrierClock = 2.2;
+    state.warningTimer = 0;
+    state.warningText = '';
+    if (canvasWrap) canvasWrap.classList.remove('warning');
     state.elapsed = 0;
     state.spawnClock = 0;
     state.lastFrame = performance.now();
@@ -472,6 +482,52 @@
       particle.y += particle.vy * delta;
       return particle.life > 0;
     });
+
+    // Red barriers (Phase 1 challenge): require correct voltage (2.00V - 3.25V) to pass safely
+    if (state.warningTimer > 0) {
+      state.warningTimer = Math.max(0, state.warningTimer - delta);
+      if (state.warningTimer === 0 && canvasWrap) canvasWrap.classList.remove('warning');
+    }
+
+    state.barrierClock -= delta;
+    if (state.barrierClock <= 0) {
+      state.barrierClock = Math.max(4.6, 6.8 - state.elapsed * 0.03);
+      state.barriers.push({
+        y: -0.06,
+        height: 18,
+        speed: 0.14 + Math.min(state.elapsed * 0.001, 0.05),
+        triggered: false
+      });
+    }
+
+    const voltageInSweetSpot = state.tension >= 40 && state.tension <= 65;
+    for (let i = state.barriers.length - 1; i >= 0; i--) {
+      const b = state.barriers[i];
+      b.y += b.speed * delta;
+      const by = b.y * state.height;
+      const hitY = Math.abs(playerY - by) < (p.radius + b.height * 0.5);
+      if (hitY && !b.triggered) {
+        b.triggered = true;
+        if (voltageInSweetSpot) {
+          state.score += 100;
+          scoreElement.textContent = formatScore(state.score);
+          playTone(698.46, 0.12, 'triangle', 0.07);
+          addBurst(playerX, by, colors.lime);
+        } else {
+          state.warningTimer = 1.25;
+          state.warningText = '⚠ WRONG VOLTAGE! TUNE TO 2.00–3.25 V';
+          if (canvasWrap) {
+            canvasWrap.classList.remove('warning');
+            void canvasWrap.offsetWidth;
+            canvasWrap.classList.add('warning');
+          }
+          loseLife();
+          if (!state.running) return;
+        }
+      }
+      if (b.y > 1.12) state.barriers.splice(i, 1);
+    }
+
     updateHud();
   }
 
@@ -660,10 +716,72 @@
     ctx.restore();
   }
 
+  function drawBarriers() {
+    const safe = state.tension >= 40 && state.tension <= 65;
+    state.barriers.forEach((b) => {
+      const y = b.y * state.height;
+      ctx.save();
+      if (safe) {
+        ctx.fillStyle = 'rgba(211, 239, 117, 0.16)';
+        ctx.strokeStyle = 'rgba(211, 239, 117, 0.85)';
+        ctx.setLineDash([8, 6]);
+      } else {
+        ctx.fillStyle = 'rgba(255, 59, 71, 0.30)';
+        ctx.strokeStyle = '#ff3b47';
+        ctx.shadowColor = '#ff3b47';
+        ctx.shadowBlur = 14;
+      }
+      ctx.lineWidth = 2;
+      ctx.fillRect(0, y - b.height * 0.5, state.width, b.height);
+      ctx.strokeRect(0, y - b.height * 0.5, state.width, b.height);
+      ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
+
+      ctx.font = '600 10px "DM Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = safe ? '#e6f7a8' : '#ffd5d8';
+      ctx.fillText(
+        safe ? 'PHASE 1 · VOLTAGE SAFE — PASS THROUGH' : 'PHASE 1 · RED BARRIER — TUNE TO 2.00–3.25 V',
+        state.width * 0.5,
+        y
+      );
+      ctx.restore();
+    });
+  }
+
+  function drawWarningOverlay() {
+    if (state.warningTimer <= 0) return;
+    const alpha = Math.min(1, state.warningTimer / 0.5);
+    ctx.save();
+    ctx.fillStyle = `rgba(255, 45, 58, ${0.22 * alpha})`;
+    ctx.fillRect(0, 0, state.width, state.height);
+
+    ctx.fillStyle = `rgba(28, 8, 10, ${0.88 * alpha})`;
+    ctx.strokeStyle = `rgba(255, 70, 82, ${alpha})`;
+    ctx.lineWidth = 1.5;
+    const bw = Math.min(340, state.width - 28);
+    const bh = 34;
+    const bx = (state.width - bw) * 0.5;
+    const by = 18;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = '600 11px "DM Mono", monospace';
+    ctx.fillStyle = `rgba(255, 224, 226, ${alpha})`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(state.warningText, state.width * 0.5, by + bh * 0.5);
+    ctx.restore();
+  }
+
   function draw() {
     if (!state.width || !state.height) return;
     drawBackground();
     drawThread();
+    drawBarriers();
     state.objects.forEach(drawObject);
     state.particles.forEach((particle) => {
       ctx.globalAlpha = Math.max(0, particle.life / 0.42);
@@ -672,6 +790,7 @@
     });
     ctx.globalAlpha = 1;
     drawPlayer();
+    drawWarningOverlay();
   }
 
   function gameLoop(timestamp) {
