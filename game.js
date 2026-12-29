@@ -10,6 +10,7 @@
   const tensionValue = document.getElementById('tension-value');
   const tensionFill = document.getElementById('tension-fill');
   const statusElement = document.getElementById('game-status');
+  const hudTimer = document.getElementById('hud-timer');
   const livesElements = Array.from(document.querySelectorAll('.life'));
 
   // Shuttle-weft potentiometer elements
@@ -231,6 +232,7 @@
     warningTimer: 0,
     warningText: '',
     spawnClock: 0,
+    timeLeft: 300,
     elapsed: 0,
     lastFrame: 0,
     width: 0,
@@ -277,7 +279,9 @@
     state.warningText = '';
     if (canvasWrap) canvasWrap.classList.remove('warning');
     state.elapsed = 0;
+    state.timeLeft = 300;
     state.spawnClock = 0;
+    if (hudTimer) hudTimer.textContent = '05:00';
     state.lastFrame = performance.now();
     scoreElement.textContent = formatScore(0);
     setStatus('WEAVING IN PROGRESS');
@@ -428,8 +432,21 @@
     if (state.lives <= 0) endGame();
   }
 
+  function formatTime(seconds) {
+    const s = Math.max(0, Math.ceil(seconds));
+    const mins = Math.floor(s / 60);
+    const secs = s % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
   function update(delta) {
     state.elapsed += delta;
+    state.timeLeft = Math.max(0, state.timeLeft - delta);
+    if (hudTimer) hudTimer.textContent = formatTime(state.timeLeft);
+    if (state.timeLeft <= 0) {
+      endGame();
+      return;
+    }
     const p = state.player;
     if (p.hurtTimer > 0) p.hurtTimer = Math.max(0, p.hurtTimer - delta);
 
