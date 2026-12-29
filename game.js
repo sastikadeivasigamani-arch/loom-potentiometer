@@ -492,15 +492,22 @@
     state.barrierClock -= delta;
     if (state.barrierClock <= 0) {
       state.barrierClock = Math.max(4.6, 6.8 - state.elapsed * 0.03);
-      const isAmber = Math.random() < 0.48;
+      const roll = Math.random();
+      const type = roll < 0.34 ? 'red' : (roll < 0.67 ? 'amber' : 'cyan');
+      const config = {
+        red:   { label: 'PHASE 1 · RED BARRIER',   minV: 2.0,  maxV: 3.25, speed: 0.14 },
+        amber: { label: 'PHASE 2 · AMBER BARRIER', minV: 3.5,  maxV: 4.5,  speed: 0.16 },
+        cyan:  { label: 'PHASE 3 · CYAN BARRIER',  minV: 0.5,  maxV: 1.5,  speed: 0.15 }
+      }[type];
       state.barriers.push({
-        type: isAmber ? 'amber' : 'red',
-        label: isAmber ? 'PHASE 2 · AMBER BARRIER' : 'PHASE 1 · RED BARRIER',
-        minV: isAmber ? 3.5 : 2.0,
-        maxV: isAmber ? 4.5 : 3.25,
+        type,
+        label: config.label,
+        minV: config.minV,
+        maxV: config.maxV,
         y: -0.06,
         height: 18,
-        speed: isAmber ? (0.16 + Math.min(state.elapsed * 0.001, 0.05)) : (0.14 + Math.min(state.elapsed * 0.001, 0.05)),
+        speed: config.speed + Math.min(state.elapsed * 0.001, 0.05),
+        openProgress: 0,
         triggered: false
       });
     }
@@ -509,16 +516,20 @@
     for (let i = state.barriers.length - 1; i >= 0; i--) {
       const b = state.barriers[i];
       b.y += b.speed * delta;
+      const safe = currentVoltage >= b.minV && currentVoltage <= b.maxV;
+      // Smoothly animate gate opening when voltage matches
+      const targetOpen = safe ? 1 : 0;
+      b.openProgress += (targetOpen - b.openProgress) * Math.min(1, delta * 8);
+
       const by = b.y * state.height;
       const hitY = Math.abs(playerY - by) < (p.radius + b.height * 0.5);
       if (hitY && !b.triggered) {
         b.triggered = true;
-        const safe = currentVoltage >= b.minV && currentVoltage <= b.maxV;
         if (safe) {
-          state.score += b.type === 'amber' ? 150 : 100;
+          state.score += b.type === 'cyan' ? 200 : (b.type === 'amber' ? 150 : 100);
           scoreElement.textContent = formatScore(state.score);
-          playTone(b.type === 'amber' ? 783.99 : 698.46, 0.12, 'triangle', 0.07);
-          addBurst(playerX, by, colors.lime);
+          playTone(b.type === 'cyan' ? 880 : (b.type === 'amber' ? 783.99 : 698.46), 0.12, 'triangle', 0.07);
+          addBurst(playerX, by, b.type === 'cyan' ? '#4de1ff' : colors.lime);
         } else {
           state.warningTimer = 1.25;
           state.warningText = `⚠ WRONG VOLTAGE! TUNE TO ${b.minV.toFixed(2)}–${b.maxV.toFixed(2)} V`;
@@ -728,11 +739,17 @@
       const y = b.y * state.height;
       const safe = currentVoltage >= b.minV && currentVoltage <= b.maxV;
       const isAmber = b.type === 'amber';
+      const isCyan = b.type === 'cyan';
       ctx.save();
       if (safe) {
-        ctx.fillStyle = 'rgba(211, 239, 117, 0.18)';
-        ctx.strokeStyle = 'rgba(211, 239, 117, 0.9)';
+        ctx.fillStyle = isCyan ? 'rgba(77, 225, 255, 0.16)' : 'rgba(211, 239, 117, 0.18)';
+        ctx.strokeStyle = isCyan ? 'rgba(77, 225, 255, 0.9)' : 'rgba(211, 239, 117, 0.9)';
         ctx.setLineDash([8, 6]);
+      } else if (isCyan) {
+        ctx.fillStyle = 'rgba(0, 198, 255, 0.28)';
+        ctx.strokeStyle = '#4de1ff';
+        ctx.shadowColor = '#4de1ff';
+        ctx.shadowBlur = 14;
       } else if (isAmber) {
         ctx.fillStyle = 'rgba(245, 166, 35, 0.30)';
         ctx.strokeStyle = '#f5a623';
@@ -745,18 +762,27 @@
         ctx.shadowBlur = 14;
       }
       ctx.lineWidth = 2;
-      ctx.fillRect(0, y - b.height * 0.5, state.width, b.height);
-      ctx.strokeRect(0, y - b.height * 0.5, state.width, b.height);
+
+      // Smooth split-gate opening animation
+      const gap = (b.openProgress || 0) * state.width * 0.42;
+      const panelW = Math.max(0, state.width * 0.5 - gap);
+      if (panelW > 2) {
+        ctx.fillRect(0, y - b.height * 0.5, panelW, b.height);
+        ctx.strokeRect(0, y - b.height * 0.5, panelW, b.height);
+        ctx.fillRect(state.width - panelW, y - b.height * 0.5, panelW, b.height);
+        ctx.strokeRect(state.width - panelW, y - b.height * 0.5, panelW, b.height);
+      }
+
       ctx.setLineDash([]);
       ctx.shadowBlur = 0;
 
       ctx.font = '600 10px "DM Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = safe ? '#e6f7a8' : (isAmber ? '#ffe8b8' : '#ffd5d8');
+      ctx.fillStyle = safe ? (isCyan ? '#bdf4ff' : '#e6f7a8') : (isCyan ? '#cbf6ff' : (isAmber ? '#ffe8b8' : '#ffd5d8'));
       ctx.fillText(
         safe
-          ? `${b.label} · VOLTAGE MATCHED — PASS!`
+          ? `${b.label} · GATE OPEN — PASS!`
           : `${b.label} — TUNE TO ${b.minV.toFixed(2)}–${b.maxV.toFixed(2)} V`,
         state.width * 0.5,
         y
