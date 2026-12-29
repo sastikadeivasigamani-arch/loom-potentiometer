@@ -69,9 +69,48 @@
   const homeLink = document.getElementById('home-link');
 
   const LEVELS = {
-    apprentice: { label: 'Level 1 · Beginner Loft', snagChance: 0.22, baseInterval: 1.55, minInterval: 0.88, baseFall: 0.18, barrierInterval: 7.4, barrierSpeedScale: 0.78 },
-    artisan: { label: 'Level 2 · Artisan Loft', snagChance: 0.35, baseInterval: 1.18, minInterval: 0.56, baseFall: 0.25, barrierInterval: 6.2, barrierSpeedScale: 1.0 },
-    master: { label: 'Level 3 · Master Weaver', snagChance: 0.45, baseInterval: 0.96, minInterval: 0.42, baseFall: 0.31, barrierInterval: 5.0, barrierSpeedScale: 1.22 }
+    apprentice: {
+      label: 'Level 1 · Beginner Loft',
+      bg: '#131b21',
+      glow: 'rgba(68, 91, 73, .22)',
+      thread: 'rgba(171, 194, 170, .11)',
+      snagChance: 0.22,
+      tangleShare: 0.30,
+      baseInterval: 1.55,
+      minInterval: 0.88,
+      baseFall: 0.18,
+      barrierInterval: 7.4,
+      barrierSpeedScale: 0.78,
+      voltageTrim: 0.0
+    },
+    artisan: {
+      label: 'Level 2 · Artisan Loft',
+      bg: '#1d161b',
+      glow: 'rgba(176, 104, 58, .22)',
+      thread: 'rgba(235, 186, 132, .12)',
+      snagChance: 0.38,
+      tangleShare: 0.50,
+      baseInterval: 1.12,
+      minInterval: 0.54,
+      baseFall: 0.26,
+      barrierInterval: 5.8,
+      barrierSpeedScale: 1.15,
+      voltageTrim: 0.15
+    },
+    master: {
+      label: 'Level 3 · Master Weaver',
+      bg: '#111324',
+      glow: 'rgba(122, 74, 178, .24)',
+      thread: 'rgba(154, 184, 240, .12)',
+      snagChance: 0.46,
+      tangleShare: 0.58,
+      baseInterval: 0.94,
+      minInterval: 0.42,
+      baseFall: 0.31,
+      barrierInterval: 4.8,
+      barrierSpeedScale: 1.32,
+      voltageTrim: 0.22
+    }
   };
 
   let soundEnabled = localStorage.getItem('loom-potentiometer-sound') !== 'off';
@@ -361,7 +400,7 @@
     const level = LEVELS[currentLevelKey];
     const roll = Math.random();
     let type = 'bobbin';
-    if (roll < level.snagChance * 0.65) type = 'snag';
+    if (roll < level.snagChance * (1 - level.tangleShare)) type = 'snag';
     else if (roll < level.snagChance) type = 'tangle';
     state.objects.push({
       x: 0.08 + Math.random() * 0.84,
@@ -515,12 +554,15 @@
     if (state.barrierClock <= 0) {
       state.barrierClock = Math.max(4.4, level.barrierInterval - state.elapsed * 0.025);
       const config = BARRIER_SEQUENCE[state.sequenceStep % BARRIER_SEQUENCE.length];
-      setStatus(`NEXT: ${config.label} (${config.minV.toFixed(2)}–${config.maxV.toFixed(2)} V)`);
+      const trim = level.voltageTrim || 0;
+      const minV = Number((config.minV + trim).toFixed(2));
+      const maxV = Number((config.maxV - trim).toFixed(2));
+      setStatus(`NEXT: ${config.label} (${minV.toFixed(2)}–${maxV.toFixed(2)} V)`);
       state.barriers.push({
         type: config.type,
         label: config.label,
-        minV: config.minV,
-        maxV: config.maxV,
+        minV,
+        maxV,
         y: -0.06,
         height: 18,
         speed: (config.speed + Math.min(state.elapsed * 0.001, 0.05)) * level.barrierSpeedScale,
@@ -570,17 +612,18 @@
 
   function drawBackground() {
     const { width, height } = state;
-    ctx.fillStyle = colors.background;
+    const level = LEVELS[currentLevelKey];
+    ctx.fillStyle = level.bg;
     ctx.fillRect(0, 0, width, height);
 
     const glow = ctx.createRadialGradient(width * 0.52, height * 0.4, 10, width * 0.52, height * 0.4, width * 0.68);
-    glow.addColorStop(0, 'rgba(68, 91, 73, .19)');
+    glow.addColorStop(0, level.glow);
     glow.addColorStop(1, 'rgba(19, 27, 33, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, width, height);
 
     ctx.save();
-    ctx.strokeStyle = 'rgba(171, 194, 170, .11)';
+    ctx.strokeStyle = level.thread;
     ctx.lineWidth = 1;
     for (let x = 26; x < width; x += 34) {
       ctx.beginPath();
