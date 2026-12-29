@@ -188,6 +188,7 @@
     barriers: [],
     particles: [],
     barrierClock: 2.2,
+    sequenceStep: 0,
     warningTimer: 0,
     warningText: '',
     spawnClock: 0,
@@ -232,6 +233,7 @@
     state.barriers = [];
     state.particles = [];
     state.barrierClock = 2.2;
+    state.sequenceStep = 0;
     state.warningTimer = 0;
     state.warningText = '';
     if (canvasWrap) canvasWrap.classList.remove('warning');
@@ -503,18 +505,19 @@
       if (state.warningTimer === 0 && canvasWrap) canvasWrap.classList.remove('warning');
     }
 
+    const BARRIER_SEQUENCE = [
+      { type: 'red',   label: 'PHASE 1 · RED BARRIER',   minV: 2.0, maxV: 3.25, speed: 0.14 },
+      { type: 'amber', label: 'PHASE 2 · AMBER BARRIER', minV: 3.5, maxV: 4.5,  speed: 0.15 },
+      { type: 'cyan',  label: 'PHASE 3 · CYAN BARRIER',  minV: 0.5, maxV: 1.5,  speed: 0.15 }
+    ];
+
     state.barrierClock -= delta;
     if (state.barrierClock <= 0) {
       state.barrierClock = Math.max(4.6, 6.8 - state.elapsed * 0.03);
-      const roll = Math.random();
-      const type = roll < 0.34 ? 'red' : (roll < 0.67 ? 'amber' : 'cyan');
-      const config = {
-        red:   { label: 'PHASE 1 · RED BARRIER',   minV: 2.0,  maxV: 3.25, speed: 0.14 },
-        amber: { label: 'PHASE 2 · AMBER BARRIER', minV: 3.5,  maxV: 4.5,  speed: 0.16 },
-        cyan:  { label: 'PHASE 3 · CYAN BARRIER',  minV: 0.5,  maxV: 1.5,  speed: 0.15 }
-      }[type];
+      const config = BARRIER_SEQUENCE[state.sequenceStep % BARRIER_SEQUENCE.length];
+      setStatus(`NEXT: ${config.label} (${config.minV.toFixed(2)}–${config.maxV.toFixed(2)} V)`);
       state.barriers.push({
-        type,
+        type: config.type,
         label: config.label,
         minV: config.minV,
         maxV: config.maxV,
@@ -540,6 +543,9 @@
       if (hitY && !b.triggered) {
         b.triggered = true;
         if (safe) {
+          state.sequenceStep = (state.sequenceStep + 1) % BARRIER_SEQUENCE.length;
+          const next = BARRIER_SEQUENCE[state.sequenceStep];
+          setStatus(`✓ PASSED! NEXT: ${next.label} (${next.minV.toFixed(2)}–${next.maxV.toFixed(2)} V)`);
           state.score += b.type === 'cyan' ? 200 : (b.type === 'amber' ? 150 : 100);
           scoreElement.textContent = formatScore(state.score);
           playTone(b.type === 'cyan' ? 880 : (b.type === 'amber' ? 783.99 : 698.46), 0.12, 'triangle', 0.07);
