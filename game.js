@@ -119,11 +119,36 @@
   if (!LEVELS[currentLevelKey]) currentLevelKey = 'apprentice';
 
   let audioCtx = null;
+  let bgmTimer = null;
+  const BGM_NOTES = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23];
+  let bgmIndex = 0;
+
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function startBgm() {
+    if (!soundEnabled || bgmTimer) return;
+    bgmTimer = setInterval(() => {
+      if (!soundEnabled || !state.running || state.paused) return;
+      const freq = BGM_NOTES[bgmIndex % BGM_NOTES.length];
+      bgmIndex += 1;
+      playTone(freq, 0.35, 'sine', 0.022);
+    }, 520);
+  }
+
+  function stopBgm() {
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+  }
+
   function playTone(freq, duration = 0.09, type = 'sine', volume = 0.08) {
     if (!soundEnabled) return;
     try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      ensureAudio();
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = type;
@@ -141,6 +166,8 @@
     menuSoundBtn.setAttribute('aria-pressed', String(soundEnabled));
     soundIcon.textContent = soundEnabled ? '♪' : '🔇';
     soundLabel.textContent = soundEnabled ? 'Sound: On' : 'Sound: Off';
+    if (soundEnabled) startBgm();
+    else stopBgm();
   }
 
   function updateLevelUI() {
