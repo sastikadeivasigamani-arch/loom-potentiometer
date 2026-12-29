@@ -185,6 +185,29 @@
               <span class="pot-hint">Drag the wiper left / right to tune weft tension</span>
               <span>VCC (5.00 V)</span>
             </div>
+
+            <div class="motor-divider" aria-label="Dual-motor voltage divider readings">
+              <div class="motor-card">
+                <div class="motor-card-top">
+                  <span class="motor-name"><i class="motor-dot motor-a"></i> MOTOR A · WARP</span>
+                  <strong class="motor-voltage" id="motor-a-voltage">2.50 V</strong>
+                </div>
+                <div class="motor-bar"><span id="motor-a-fill"></span></div>
+                <div class="motor-sub">V₁ = Vᵢₙ × (R₁ / Rₜ)</div>
+              </div>
+              <div class="divider-sum" aria-hidden="true">
+                <span>Vᵢₙ</span>
+                <strong>5.00 V</strong>
+              </div>
+              <div class="motor-card">
+                <div class="motor-card-top">
+                  <span class="motor-name"><i class="motor-dot motor-b"></i> MOTOR B · WEFT</span>
+                  <strong class="motor-voltage" id="motor-b-voltage">2.50 V</strong>
+                </div>
+                <div class="motor-bar"><span id="motor-b-fill"></span></div>
+                <div class="motor-sub">V₂ = Vᵢₙ − V₁</div>
+              </div>
+            </div>
           </section>
           <div class="touch-controls" aria-label="Touch controls">
             <div class="touch-move">

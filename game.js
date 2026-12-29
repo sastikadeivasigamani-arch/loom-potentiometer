@@ -18,6 +18,10 @@
   const potFill = document.getElementById('pot-fill');
   const potVoltage = document.getElementById('pot-voltage');
   const potResistance = document.getElementById('pot-resistance');
+  const motorAVoltage = document.getElementById('motor-a-voltage');
+  const motorBVoltage = document.getElementById('motor-b-voltage');
+  const motorAFill = document.getElementById('motor-a-fill');
+  const motorBFill = document.getElementById('motor-b-fill');
 
   // Start menu & modal elements
   const startMenu = document.getElementById('start-menu');
@@ -224,6 +228,17 @@
       potVoltage.classList.toggle('out', !inSweetSpot);
       potResistance.textContent = `${resistance.toFixed(1)} kΩ`;
       potTrack.setAttribute('aria-valuenow', voltage.toFixed(2));
+    }
+
+    // Dual-motor voltage divider (V_in = 5.00 V split between Motor A and Motor B)
+    const vIn = 5.0;
+    const vMotorA = voltage;
+    const vMotorB = Math.max(0, vIn - vMotorA);
+    if (motorAVoltage && motorBVoltage && motorAFill && motorBFill) {
+      motorAVoltage.textContent = `${vMotorA.toFixed(2)} V`;
+      motorBVoltage.textContent = `${vMotorB.toFixed(2)} V`;
+      motorAFill.style.width = `${pct}%`;
+      motorBFill.style.width = `${100 - pct}%`;
     }
   }
 
