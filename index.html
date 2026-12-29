@@ -156,6 +156,36 @@
             <div class="tension-track" aria-hidden="true"><span id="tension-fill"></span><i class="sweet-spot"></i></div>
             <div class="sweet-label">SWEET SPOT <span>40—65%</span></div>
           </div>
+
+          <section class="pot-panel" aria-label="Shuttle-Weft Potentiometer Simulation">
+            <div class="pot-header">
+              <div class="pot-title">
+                <span class="pot-dot" aria-hidden="true"></span>
+                <span>SHUTTLE-WEFT POTENTIOMETER</span>
+              </div>
+              <div class="pot-readouts">
+                <span class="pot-readout-item">RES <strong id="pot-resistance">5.0 kΩ</strong></span>
+                <span class="pot-voltage-badge" id="pot-voltage">2.50 V</span>
+              </div>
+            </div>
+            <div class="pot-track-wrap" id="pot-track" role="slider" aria-label="Potentiometer wiper" aria-valuemin="0" aria-valuemax="5" aria-valuenow="2.5" tabindex="0">
+              <div class="pot-scale" aria-hidden="true">
+                <span>0V</span><span>1V</span><span>2V</span><span>3V</span><span>4V</span><span>5V</span>
+              </div>
+              <div class="pot-rail">
+                <div class="pot-fill" id="pot-fill"></div>
+                <div class="pot-sweet-band" title="Sweet spot (2.0V - 3.25V)"></div>
+                <div class="pot-wiper" id="pot-wiper" aria-hidden="true">
+                  <span class="pot-wiper-needle"></span>
+                </div>
+              </div>
+            </div>
+            <div class="pot-footer">
+              <span>GND (0.00 V)</span>
+              <span class="pot-hint">Drag the wiper left / right to tune weft tension</span>
+              <span>VCC (5.00 V)</span>
+            </div>
+          </section>
           <div class="touch-controls" aria-label="Touch controls">
             <div class="touch-move">
               <button type="button" class="touch-button" data-key="ArrowLeft" aria-label="Move left">←</button>

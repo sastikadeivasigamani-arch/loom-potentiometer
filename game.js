@@ -12,6 +12,13 @@
   const statusElement = document.getElementById('game-status');
   const livesElements = Array.from(document.querySelectorAll('.life'));
 
+  // Shuttle-weft potentiometer elements
+  const potTrack = document.getElementById('pot-track');
+  const potWiper = document.getElementById('pot-wiper');
+  const potFill = document.getElementById('pot-fill');
+  const potVoltage = document.getElementById('pot-voltage');
+  const potResistance = document.getElementById('pot-resistance');
+
   // Start menu & modal elements
   const startMenu = document.getElementById('start-menu');
   const menuPlayBtn = document.getElementById('menu-play-btn');
@@ -199,10 +206,63 @@
   }
 
   function updateHud() {
-    tensionValue.textContent = `${Math.round(state.tension)}%`;
-    tensionFill.style.width = `${state.tension}%`;
-    tensionFill.style.background = state.tension >= 40 && state.tension <= 65 ? colors.lime : colors.coral;
+    const pct = Math.max(0, Math.min(100, state.tension));
+    const inSweetSpot = pct >= 40 && pct <= 65;
+    const voltage = (pct / 100) * 5;
+    const resistance = (pct / 100) * 10;
+
+    tensionValue.textContent = `${Math.round(pct)}%`;
+    tensionFill.style.width = `${pct}%`;
+    tensionFill.style.background = inSweetSpot ? colors.lime : colors.coral;
     livesElements.forEach((heart, index) => heart.classList.toggle('lost', index >= state.lives));
+
+    if (potWiper && potFill && potVoltage && potResistance && potTrack) {
+      potWiper.style.left = `${pct}%`;
+      potFill.style.width = `${pct}%`;
+      potFill.classList.toggle('out', !inSweetSpot);
+      potVoltage.textContent = `${voltage.toFixed(2)} V`;
+      potVoltage.classList.toggle('out', !inSweetSpot);
+      potResistance.textContent = `${resistance.toFixed(1)} kΩ`;
+      potTrack.setAttribute('aria-valuenow', voltage.toFixed(2));
+    }
+  }
+
+  // Interactive horizontal potentiometer wiper dragging (mouse & touch)
+  if (potTrack) {
+    let draggingPot = false;
+    const setPotFromClientX = (clientX) => {
+      const rect = potTrack.getBoundingClientRect();
+      if (!rect.width) return;
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      state.tension = ratio * 100;
+      updateHud();
+    };
+
+    potTrack.addEventListener('pointerdown', (event) => {
+      draggingPot = true;
+      potTrack.setPointerCapture(event.pointerId);
+      setPotFromClientX(event.clientX);
+    });
+    potTrack.addEventListener('pointermove', (event) => {
+      if (!draggingPot) return;
+      setPotFromClientX(event.clientX);
+    });
+    const endPotDrag = () => { draggingPot = false; };
+    potTrack.addEventListener('pointerup', endPotDrag);
+    potTrack.addEventListener('pointercancel', endPotDrag);
+    potTrack.addEventListener('lostpointercapture', endPotDrag);
+
+    potTrack.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        state.tension = Math.max(0, state.tension - 2);
+        updateHud();
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        state.tension = Math.min(100, state.tension + 2);
+        updateHud();
+      }
+    });
   }
 
   function endGame() {
