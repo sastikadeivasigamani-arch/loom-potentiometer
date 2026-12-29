@@ -22,6 +22,36 @@
   const motorBVoltage = document.getElementById('motor-b-voltage');
   const motorAFill = document.getElementById('motor-a-fill');
   const motorBFill = document.getElementById('motor-b-fill');
+  const motorARotor = document.getElementById('motor-a-rotor');
+  const motorBRotor = document.getElementById('motor-b-rotor');
+  const motorARpm = document.getElementById('motor-a-rpm');
+  const motorBRpm = document.getElementById('motor-b-rpm');
+
+  let motorAAngle = 0;
+  let motorBAngle = 0;
+  let lastMotorTime = performance.now();
+
+  function animateMotors(now) {
+    const dt = Math.min((now - lastMotorTime) / 1000, 0.05);
+    lastMotorTime = now;
+    const pct = Math.max(0, Math.min(100, state.tension));
+    const vA = (pct / 100) * 5.0;
+    const vB = Math.max(0, 5.0 - vA);
+    const rpmA = Math.round((vA / 5.0) * 1200);
+    const rpmB = Math.round((vB / 5.0) * 1200);
+
+    // Rotation speed proportional to received voltage (degrees per second)
+    motorAAngle = (motorAAngle + vA * 140 * dt) % 360;
+    motorBAngle = (motorBAngle + vB * 140 * dt) % 360;
+
+    if (motorARotor) motorARotor.style.transform = `rotate(${motorAAngle.toFixed(1)}deg)`;
+    if (motorBRotor) motorBRotor.style.transform = `rotate(${motorBAngle.toFixed(1)}deg)`;
+    if (motorARpm) motorARpm.textContent = rpmA > 0 ? `${rpmA} RPM` : 'IDLE';
+    if (motorBRpm) motorBRpm.textContent = rpmB > 0 ? `${rpmB} RPM` : 'IDLE';
+
+    requestAnimationFrame(animateMotors);
+  }
+  requestAnimationFrame(animateMotors);
 
   // Start menu & modal elements
   const startMenu = document.getElementById('start-menu');

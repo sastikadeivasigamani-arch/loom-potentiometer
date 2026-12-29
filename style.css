@@ -766,6 +766,57 @@ canvas { width: 100%; height: 100%; display: block; }
   color: #8c8578;
 }
 
+.motor-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.motor-rpm {
+  font: 600 10px 'DM Mono', monospace;
+  color: #f4d89b;
+}
+
+.motor-rotor-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.motor-rotor {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(211, 239, 117, 0.75);
+  background: rgba(16, 21, 28, 0.9);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  will-change: transform;
+}
+
+.motor-rotor i {
+  position: absolute;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: #d3ef75;
+}
+
+.motor-rotor i:nth-child(2) {
+  transform: rotate(90deg);
+}
+
+.motor-b-rotor {
+  border-color: rgba(111, 211, 232, 0.8);
+}
+
+.motor-b-rotor i {
+  background: #6fd3e8;
+}
+
 .divider-sum {
   text-align: center;
   padding: 6px 8px;

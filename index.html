@@ -189,11 +189,17 @@
             <div class="motor-divider" aria-label="Dual-motor voltage divider readings">
               <div class="motor-card">
                 <div class="motor-card-top">
-                  <span class="motor-name"><i class="motor-dot motor-a"></i> MOTOR A · WARP</span>
+                  <div class="motor-rotor-wrap">
+                    <span class="motor-rotor motor-a-rotor" id="motor-a-rotor" aria-hidden="true"><i></i><i></i></span>
+                    <span class="motor-name"><i class="motor-dot motor-a"></i> MOTOR A · WARP</span>
+                  </div>
                   <strong class="motor-voltage" id="motor-a-voltage">2.50 V</strong>
                 </div>
                 <div class="motor-bar"><span id="motor-a-fill"></span></div>
-                <div class="motor-sub">V₁ = Vᵢₙ × (R₁ / Rₜ)</div>
+                <div class="motor-meta">
+                  <span class="motor-sub">V₁ = Vᵢₙ × (R₁ / Rₜ)</span>
+                  <span class="motor-rpm" id="motor-a-rpm">600 RPM</span>
+                </div>
               </div>
               <div class="divider-sum" aria-hidden="true">
                 <span>Vᵢₙ</span>
@@ -201,11 +207,17 @@
               </div>
               <div class="motor-card">
                 <div class="motor-card-top">
-                  <span class="motor-name"><i class="motor-dot motor-b"></i> MOTOR B · WEFT</span>
+                  <div class="motor-rotor-wrap">
+                    <span class="motor-rotor motor-b-rotor" id="motor-b-rotor" aria-hidden="true"><i></i><i></i></span>
+                    <span class="motor-name"><i class="motor-dot motor-b"></i> MOTOR B · WEFT</span>
+                  </div>
                   <strong class="motor-voltage" id="motor-b-voltage">2.50 V</strong>
                 </div>
                 <div class="motor-bar"><span id="motor-b-fill"></span></div>
-                <div class="motor-sub">V₂ = Vᵢₙ − V₁</div>
+                <div class="motor-meta">
+                  <span class="motor-sub">V₂ = Vᵢₙ − V₁</span>
+                  <span class="motor-rpm" id="motor-b-rpm">600 RPM</span>
+                </div>
               </div>
             </div>
           </section>
